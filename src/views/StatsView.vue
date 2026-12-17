@@ -166,9 +166,10 @@ const byPrefix = computed(() => {
   return Object.entries(m).map(([label, n]) => ({ label, n })).sort((a, b) => b.n - a.n)
 })
 const synKinds = computed(() => {
-  const m = { exact: 0, related: 0, 'alternative label': 0 }
-  for (const [, t] of current.value) for (const s of t.s || []) m[s[1] === 'e' ? 'exact' : s[1] === 'a' ? 'alternative label' : 'related']++
-  return Object.entries(m).map(([label, n]) => ({ label, n }))
+  const m = { exact: 0, related: 0, broad: 0, narrow: 0, 'alternative label': 0 }
+  const label = { e: 'exact', a: 'alternative label', b: 'broad', n: 'narrow' }
+  for (const [, t] of current.value) for (const s of t.s || []) m[label[s[1]] || 'related']++
+  return Object.entries(m).filter(([l, n]) => n || !['broad', 'narrow'].includes(l)).map(([label, n]) => ({ label, n }))
 })
 const decades = computed(() => {
   const m = {}

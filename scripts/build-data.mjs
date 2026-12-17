@@ -58,9 +58,14 @@ const unquote = (s) => {
   const m = s.match(/^"((?:[^"\\]|\\.)*)"/)
   return m ? clean(m[1]) : s
 }
-function sources(qs) {
+// OBO "dbxref list" after a quoted value: def: "text" [a, b] / synonym: "text" RELATED [a, b]
+function bracketXrefs(value) {
+  const m = value.match(/^"(?:[^"\\]|\\.)*"(?:\s+[A-Z]+)?\s*\[([^\]]*)\]/)
+  return m ? m[1].split(',').map((x) => x.trim()).filter(Boolean).map((x) => ['oboInOwl:hasDbXref', x]) : []
+}
+function sources(qs, value = '') {
   const refs = [], cites = []
-  for (const [k, v] of qs) {
+  for (const [k, v] of [...bracketXrefs(value), ...qs]) {
     // old HAO bibliography (…/api/ref/68598) or a TaxonWorks source (…/api/v1/sources/44001)
     const m = v.match(/hymao\.org\/api\/ref\/(\d+)/) || v.match(/\/api\/v1\/sources\/(\d+)/)
     if (/hasDbXref$/.test(k) && m) refs.push(m[0].includes('sources') ? 'tw' + m[1] : m[1])
@@ -109,7 +114,7 @@ for (const s of stanzas) {
       case 'def': {
         const m = value.match(/^"((?:[^"\\]|\\.)*)"/)
         d.def = m ? clean(m[1]) : unquote(value)
-        const src = sources(qs)
+        const src = sources(qs, value)
         d.defRefs = src.refs
         d.cites.push(...src.cites)
         break
@@ -120,7 +125,12 @@ for (const s of stanzas) {
         if (target) d.rel.push([r, target])
         break
       }
-      case 'synonym': addSyn(unquote(value), 'exact', sources(qs)); break
+      case 'synonym': {
+        // synonym: "text" EXACT|RELATED|BROAD|NARROW [refs]
+        const scope = (value.match(/^"(?:[^"\\]|\\.)*"\s+([A-Z]+)/) || [])[1]
+        addSyn(unquote(value), scope === 'RELATED' ? 'related' : scope === 'BROAD' ? 'broad' : scope === 'NARROW' ? 'narrow' : 'exact', sources(qs, value))
+        break
+      }
       case 'property_value': {
         const sp = value.indexOf(' ')
         const prop = value.slice(0, sp), rest = value.slice(sp + 1)

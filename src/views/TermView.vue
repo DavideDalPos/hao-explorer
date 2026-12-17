@@ -70,6 +70,8 @@
                   {{ text }}
                   <span v-if="kind === 'e'" class="kind">exact</span>
                   <span v-else-if="kind === 'a'" class="kind">alternative label</span>
+                  <span v-else-if="kind === 'b'" class="kind">broad</span>
+                  <span v-else-if="kind === 'n'" class="kind">narrow</span>
                 </td>
                 <td><RefList :refs="refs" :cites="cites" /></td>
               </tr>
